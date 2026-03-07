@@ -197,7 +197,8 @@ st.markdown("""
 st.sidebar.header("📋 Navigation")
 page = st.sidebar.radio("Choose a Section", [
     "🎯 Live Market Calls",
-    "📊 Intraday Stock Picks",
+    "📊 Intraday Stock Picks", 
+    "🚀 Advanced Market Analyzer",
     "📰 News Sentiment",
     "💹 Stock Trends"
 ], key="navigation")
@@ -668,7 +669,16 @@ elif page == "📰 News Sentiment":
     else:
         st.warning("Could not fetch news data")
 
-# ============ Page 4: Stock Trends ============
+# ============ Page 4: Advanced Market Analyzer ============
+elif page == "🚀 Advanced Market Analyzer":
+    try:
+        from advanced_predictor_integration import show_advanced_market_page
+        show_advanced_market_page()
+    except ImportError as e:
+        st.error("Advanced Market Analyzer not available. Please check dependencies.")
+        st.info(f"Error: {e}")
+
+# ============ Page 5: Stock Trends ============
 elif page == "💹 Stock Trends":
     st.header("💹 Stock Price History - Learn the Trends")
     
