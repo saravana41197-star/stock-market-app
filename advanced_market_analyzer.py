@@ -1,19 +1,11 @@
 """Advanced Indian Stock Market Analyzer with Real-time Prediction Engine."""
-import yfinance as yf
-import requests
-from bs4 import BeautifulSoup
 import json
-import pandas as pd
-import numpy as np
 from typing import Dict, List, Tuple, Optional
 from datetime import datetime, timedelta
 import json
 import os
 from pathlib import Path
 import logging
-import random
-import schedule
-from google_finance_fetcher import get_google_price, get_google_prices
 from dataclasses import dataclass
 
 # Configure logging
@@ -149,161 +141,31 @@ class AdvancedMarketAnalyzer:
         self.data_dir.mkdir(exist_ok=True)
         
     def fetch_real_time_prices(self) -> Dict[str, float]:
-        """Fetch real-time prices with comprehensive validation and fallback."""
-        prices = {}
-        price_sources = {}  # Track price sources for validation
-        
-        try:
-            # Fetch Indian indices with multiple attempts
-            for name, symbol in self.indices.items():
-                price, source = self.fetch_price_with_validation(symbol, name, "index")
-                if price:
-                    prices[name] = price
-                    price_sources[name] = source
-            
-            # Fetch stocks with enhanced validation
-            for name, symbol in self.stocks.items():
-                price, source = self.fetch_price_with_validation(symbol, name, "stock")
-                if price:
-                    prices[name] = price
-                    price_sources[name] = source
-            
-            # Fetch global indicators
-            for name, symbol in self.global_indicators.items():
-                price, source = self.fetch_price_with_validation(symbol, name, "global")
-                if price:
-                    prices[name] = price
-                    price_sources[name] = source
-            
-            # Store price sources for transparency
-            self.price_sources = price_sources
-            logger.info(f"Successfully fetched {len(prices)} prices with validation")
-            
-        except Exception as e:
-            logger.error(f"Error in fetch_real_time_prices: {e}")
-        
-        return prices
+        """Return no prices until the verified Upstox collector is integrated."""
+        self.price_sources = {}
+        logger.warning("DATA UNAVAILABLE: legacy analyzer has no verified market-data source")
+        return {}
     
-    def fetch_price_with_validation(self, symbol: str, name: str, asset_type: str) -> tuple[float, str]:
-        """Fetch price with live data priority - only use fallback when absolutely necessary."""
-        
-        # Try to get live data first - no fallbacks unless absolutely necessary
-        live_attempts = [
-            ("real_time", self._fetch_real_time_price),
-            ("intraday", self._fetch_intraday_price), 
-            ("daily", self._fetch_daily_price),
-            ("historical", self._fetch_historical_price)
-        ]
-        
-        for attempt_name, fetch_func in live_attempts:
-            try:
-                price = fetch_func(symbol, name)
-                if price and self.validate_price(price, name, asset_type):
-                    logger.info(f"{name}: ₹{price:.2f} (source: {attempt_name})")
-                    return price, attempt_name
-            except Exception as e:
-                logger.debug(f"{name} {attempt_name} attempt failed: {e}")
-                continue
-        
-        # Only use fallback if ALL live data sources fail
-        logger.warning(f"All live data sources failed for {name} - using fallback as last resort")
-        fallback_price = self.get_fallback_price(name)
-        if fallback_price and self.validate_price(fallback_price, name, asset_type):
-            return fallback_price, "fallback"
-        
-        logger.error(f"Completely failed to get price for {name}")
-        return None, "failed"
+    def fetch_price_with_validation(self, symbol: str, name: str, asset_type: str) -> tuple[Optional[float], str]:
+        """Legacy provider integrations are disabled pending Upstox ingestion."""
+        logger.warning("DATA UNAVAILABLE for %s: no verified source is configured", name)
+        return None, "unavailable"
     
     def _fetch_real_time_price(self, symbol: str, name: str) -> Optional[float]:
-        """Fetch real-time price prioritizing Google Finance over Yahoo Finance."""
-        try:
-            # First try Google Finance for live data
-            google_price = get_google_price(name)
-            if google_price:
-                logger.info(f"{name}: Google Finance price ₹{google_price:.2f}")
-                return google_price
-            
-            # Fallback to Yahoo Finance if Google fails
-            ticker = yf.Ticker(symbol)
-            
-            # Try multiple approaches for most recent data
-            attempts = [
-                ("1m", lambda: ticker.history(period="1d", interval="1m")),
-                ("2m", lambda: ticker.history(period="1d", interval="2m")),
-                ("5m", lambda: ticker.history(period="1d", interval="5m")),
-                ("15m", lambda: ticker.history(period="1d", interval="15m"))
-            ]
-            
-            for interval_name, fetch_func in attempts:
-                try:
-                    data = fetch_func()
-                    if not data.empty and len(data) > 0:
-                        price = float(data['Close'].iloc[-1])
-                        logger.info(f"{name}: Yahoo Finance {interval_name} price: ₹{price:.2f}")
-                        return price
-                except Exception as e:
-                    logger.debug(f"{name} {interval_name} failed: {e}")
-                    continue
-            
-            # If intraday fails, try pre-market data
-            premarket_data = ticker.history(period="2d", interval="1h")
-            if not premarket_data.empty and len(premarket_data) > 0:
-                price = float(premarket_data['Close'].iloc[-1])
-                logger.info(f"{name} using Yahoo Finance 1h pre-market price: ₹{price:.2f}")
-                return price
-                
-        except Exception as e:
-            logger.debug(f"Real-time fetch failed for {name}: {e}")
+        """Disabled until the verified Upstox collector is integrated."""
+        logger.warning("DATA UNAVAILABLE for %s: no verified quote source is configured", name)
         return None
     
     def _fetch_intraday_price(self, symbol: str, name: str) -> Optional[float]:
-        """Fetch intraday price using multiple intervals for live data."""
-        try:
-            ticker = yf.Ticker(symbol)
-            
-            # Try multiple intraday intervals for most recent data
-            attempts = [
-                ("5m", lambda: ticker.history(period="1d", interval="5m")),
-                ("15m", lambda: ticker.history(period="1d", interval="15m")),
-                ("30m", lambda: ticker.history(period="1d", interval="30m")),
-                ("1h", lambda: ticker.history(period="2d", interval="1h"))
-            ]
-            
-            for interval_name, fetch_func in attempts:
-                try:
-                    data = fetch_func()
-                    if not data.empty and len(data) > 0:
-                        price = float(data['Close'].iloc[-1])
-                        logger.debug(f"{name} got {interval_name} intraday: ₹{price:.2f}")
-                        return price
-                except Exception as e:
-                    logger.debug(f"{name} {interval_name} intraday failed: {e}")
-                    continue
-                    
-        except Exception as e:
-            logger.debug(f"Intraday fetch failed for {name}: {e}")
+        """Disabled until verified intraday candles are integrated."""
         return None
     
     def _fetch_daily_price(self, symbol: str, name: str) -> Optional[float]:
-        """Fetch daily closing price."""
-        try:
-            ticker = yf.Ticker(symbol)
-            data = ticker.history(period="5d", interval="1d")
-            if not data.empty:
-                return float(data['Close'].iloc[-1])
-        except Exception as e:
-            logger.debug(f"Daily fetch failed for {name}: {e}")
+        """Disabled until verified daily candles are integrated."""
         return None
     
     def _fetch_historical_price(self, symbol: str, name: str) -> Optional[float]:
-        """Fetch historical price as fallback."""
-        try:
-            ticker = yf.Ticker(symbol)
-            data = ticker.history(period="1mo", interval="1d")
-            if not data.empty:
-                return float(data['Close'].iloc[-1])
-        except Exception as e:
-            logger.debug(f"Historical fetch failed for {name}: {e}")
+        """Historical prices are not current quote fallbacks."""
         return None
     
     def validate_price(self, price: float, name: str, asset_type: str) -> bool:
@@ -380,39 +242,11 @@ class AdvancedMarketAnalyzer:
         return True
     
     def fetch_latest_news(self) -> List[Dict]:
-        """Fetch latest news from multiple sources."""
-        news_articles = []
-        
-        for source in self.news_sources:
-            try:
-                headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-                response = requests.get(source, headers=headers, timeout=10)
-                
-                if response.status_code == 200:
-                    soup = BeautifulSoup(response.text, 'html.parser')
-                    
-                    # Extract headlines
-                    headlines = soup.find_all(['h1', 'h2', 'h3'], class_=lambda x: x and ('headline' in x.lower() or 'title' in x.lower()))
-                    
-                    for headline in headlines[:10]:  # Limit to 10 per source
-                        text = headline.get_text(strip=True)
-                        if len(text) > 20:  # Filter out very short headlines
-                            news_articles.append({
-                                'source': source.split('//')[1].split('/')[0],
-                                'headline': text,
-                                'timestamp': datetime.now(),
-                                'impact': self.analyze_news_impact(text)
-                            })
-                            
-            except Exception as e:
-                logger.error(f"Error fetching news from {source}: {e}")
-        
-        # Sort by impact score
-        news_articles.sort(key=lambda x: x['impact'], reverse=True)
-        self.news_cache = news_articles[:50]  # Keep top 50
-        self.last_news_update = datetime.now()
-        
-        return news_articles
+        """Return no headlines until a documented news API is integrated."""
+        logger.warning("DATA UNAVAILABLE: legacy HTML news scraping is disabled")
+        self.news_cache = []
+        self.last_news_update = None
+        return []
     
     def analyze_news_impact(self, headline: str) -> float:
         """Analyze the potential market impact of a news headline."""
@@ -503,21 +337,8 @@ class AdvancedMarketAnalyzer:
         
         for stock_name, symbol in self.stocks.items():
             current_price = prices.get(stock_name)
-            
-            # If no price found, try to fetch it directly
             if not current_price:
-                try:
-                    ticker = yf.Ticker(symbol)
-                    data = ticker.history(period="5d", interval="1d")
-                    if not data.empty:
-                        current_price = data['Close'].iloc[-1]
-                        prices[stock_name] = current_price  # Cache it
-                    else:
-                        # Use a reasonable fallback price based on stock type
-                        current_price = self.get_fallback_price(stock_name)
-                except Exception as e:
-                    logger.error(f"Error fetching price for {stock_name}: {e}")
-                    current_price = self.get_fallback_price(stock_name)
+                continue
             
             # Get sector-specific news
             sector = self.get_stock_sector(stock_name)
@@ -570,49 +391,10 @@ class AdvancedMarketAnalyzer:
         else:
             return predictions[:20]  # Top 20 long-term picks
     
-    def get_fallback_price(self, stock_name: str) -> float:
-        """Get fallback price for stocks when real price is not available."""
-        # Use realistic fallback prices based on current market data (March 2025)
-        fallback_prices = {
-            # Banking stocks - current market prices
-            "HDFCBANK": 1700.0, "ICICIBANK": 1050.0, "KOTAKBANK": 2000.0, 
-            "SBIN": 880.0, "AXISBANK": 1150.0,
-            
-            # IT stocks - current market prices
-            "TCS": 3800.0, "INFY": 1650.0, "WIPRO": 450.0, 
-            "TECHM": 1500.0, "HCLTECH": 1400.0,
-            
-            # Auto stocks - current market prices
-            "TATAMOTORS": 1200.0, "MARUTI": 14000.0, "M&M": 3400.0, 
-            "HEROMOTOCO": 5500.0, "BAJAJ-AUTO": 9800.0,
-            
-            # Energy stocks - current market prices
-            "ONGC": 280.0, "COALINDIA": 450.0, "BPCL": 550.0, 
-            "IOC": 170.0, "RELIANCE": 2900.0,
-            
-            # Metals - current market prices
-            "TATASTEEL": 140.0, "HINDALCO": 650.0, "JSWSTEEL": 800.0, "NMDC": 250.0,
-            
-            # Pharma - current market prices
-            "SUNPHARMA": 1500.0, "DRREDDY": 6500.0, "CIPLA": 1400.0, "LUPIN": 1100.0,
-            
-            # FMCG - current market prices
-            "HINDUNILVR": 2800.0, "ITC": 450.0, "NESTLEIND": 24000.0, "DABUR": 580.0,
-            
-            # Telecom - current market prices
-            "BHARTIARTL": 950.0, "IDEA": 10.0, "TATACOMM": 1800.0,
-            
-            # Aviation - current market prices
-            "INDIGO": 4500.0, "SPICEJET": 65.0,
-            
-            # Gold/Jewelry - ACCURATE current prices (PCJEWELLER around ₹80)
-            "TITAN": 3500.0, "PCJEWELLER": 82.50, "MUTHOOTFIN": 2500.0,
-            
-            # Infrastructure - current market prices
-            "LT": 3500.0, "ULTRACEMCO": 10500.0, "ACC": 2400.0, "AMBUJACEM": 550.0
-        }
-        
-        return fallback_prices.get(stock_name, 500.0)  # Default fallback price
+    def get_fallback_price(self, stock_name: str) -> None:
+        """Retained for compatibility; fabricated prices are never returned."""
+        logger.warning("DATA UNAVAILABLE for %s: no fallback prices are provided", stock_name)
+        return None
     
     def is_relevant_to_index(self, headline: str, index: str) -> bool:
         """Check if news is relevant to a specific index."""
@@ -708,50 +490,8 @@ class AdvancedMarketAnalyzer:
         return impact
     
     def analyze_technical_indicators(self, stock: str, current_price: float) -> Dict:
-        """Analyze technical indicators for a stock."""
-        try:
-            symbol = self.stocks.get(stock)
-            if not symbol:
-                return {"signal": "NEUTRAL", "strength": 0.5}
-            
-            ticker = yf.Ticker(symbol)
-            data = ticker.history(period="1mo", interval="1d")
-            
-            if len(data) < 20:
-                return {"signal": "NEUTRAL", "strength": 0.5}
-            
-            # Calculate moving averages
-            data['MA20'] = data['Close'].rolling(window=20).mean()
-            data['MA50'] = data['Close'].rolling(window=50).mean() if len(data) >= 50 else data['MA20']
-            
-            # Current price vs moving averages
-            ma20_signal = 1 if current_price > data['MA20'].iloc[-1] else -1
-            ma50_signal = 1 if current_price > data['MA50'].iloc[-1] else -1
-            
-            # RSI calculation
-            delta = data['Close'].diff()
-            gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-            loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-            rs = gain / loss
-            rsi = 100 - (100 / (1 + rs))
-            current_rsi = rsi.iloc[-1]
-            
-            # Overall technical signal
-            if ma20_signal > 0 and ma50_signal > 0 and current_rsi < 70:
-                signal = "BUY"
-                strength = 0.7
-            elif ma20_signal < 0 and ma50_signal < 0 and current_rsi > 30:
-                signal = "SELL"
-                strength = 0.7
-            else:
-                signal = "HOLD"
-                strength = 0.5
-            
-            return {"signal": signal, "strength": strength, "rsi": current_rsi}
-            
-        except Exception as e:
-            logger.error(f"Error in technical analysis for {stock}: {e}")
-            return {"signal": "NEUTRAL", "strength": 0.5}
+        """Return unavailable until timestamped candle history is integrated."""
+        return {"signal": "UNAVAILABLE", "strength": 0.0}
     
     def generate_signal(self, stock: str, current_price: float, news: List[Dict], global_impact: Dict) -> tuple:
         """Generate trading signal with reasoning."""
@@ -1040,6 +780,16 @@ class AdvancedMarketAnalyzer:
             # Fetch real-time data
             prices = self.fetch_real_time_prices()
             logger.info(f"Fetched prices for {len(prices)} assets")
+            if not prices:
+                self.predictions_cache = {
+                    "intraday": [],
+                    "short_term": [],
+                    "long_term": [],
+                    "indices": [],
+                }
+                self.news_cache = []
+                logger.warning("Analysis skipped: verified provider data is unavailable")
+                return
             
             # Fetch latest news
             news = self.fetch_latest_news()
@@ -1068,25 +818,8 @@ class AdvancedMarketAnalyzer:
             logger.error(f"Error in analysis cycle: {e}")
     
     def start_continuous_analysis(self):
-        """Start continuous analysis loop."""
-        def analysis_job():
-            self.run_analysis_cycle()
-        
-        # Schedule jobs
-        schedule.every(1).minutes.do(analysis_job)  # Every minute for real-time
-        
-        # Weekly updates for long-term
-        schedule.every().monday.at("09:00").do(lambda: self.generate_stock_predictions(
-            self.fetch_real_time_prices(), 
-            self.fetch_latest_news(), 
-            "Long-term"
-        ))
-        
-        logger.info("Starting continuous market analysis...")
-        
-        while True:
-            schedule.run_pending()
-            time.sleep(30)  # Check every 30 seconds
+        """Background collection is delegated to the scheduled Worker."""
+        logger.warning("Continuous local analysis is disabled; use the scheduled Worker.")
     
     def get_predictions_json(self) -> str:
         """Get current predictions as JSON string with enhanced format."""

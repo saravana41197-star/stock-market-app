@@ -53,20 +53,15 @@ __pycache__/
 
 ## **Step 4: Update requirements.txt**
 
-Make sure your `requirements.txt` has (without version numbers for compatibility):
+Keep `requirements.txt` aligned with the imports used by the app. Current direct dependencies:
 
 ```
-beautifulsoup4
-requests
-lxml
-nltk
-joblib
-scikit-learn
-matplotlib
-pandas
-yfinance
-streamlit
-numpy
+streamlit>=1.28.0
+pandas>=1.5.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+matplotlib>=3.7.0
+nltk>=3.8.0
 ```
 
 ---

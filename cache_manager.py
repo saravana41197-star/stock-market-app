@@ -160,96 +160,11 @@ class CacheManager:
         if expired_keys:
             logger.info(f"Cleaned up {len(expired_keys)} expired cache entries")
 
-class FallbackManager:
-    """Fallback data provider when real-time data is not available."""
-    
-    def __init__(self):
-        self.fallback_data = {}
-    
-    def get_fallback_price_data(self, symbol: str) -> Dict:
-        """Get fallback price data when real data fails."""
-        import random
-        
-        # Generate realistic fallback data
-        base_prices = {
-            "^NSEI": 23500,      # Nifty 50
-            "^NSEBANK": 60000,   # Bank Nifty  
-            "^BSESN": 78000,     # Sensex
-            "RELIANCE.NS": 2800,
-            "TCS.NS": 3800,
-            "INFY.NS": 1600,
-            "HDFCBANK.NS": 1700,
-            "ICICIBANK.NS": 1000
-        }
-        
-        base_price = base_prices.get(symbol, 1000)
-        
-        # Add some random variation
-        variation = random.uniform(-0.02, 0.02)  # ±2%
-        current_price = base_price * (1 + variation)
-        price_change = (current_price - base_price) / base_price * 100
-        
-        return {
-            'symbol': symbol,
-            'current_price': current_price,
-            'price_change': price_change * base_price / 100,
-            'price_change_pct': price_change,
-            'volume': random.randint(1000000, 10000000),
-            'avg_volume': random.randint(2000000, 8000000),
-            'volume_ratio': random.uniform(0.5, 2.0),
-            'timestamp': datetime.now(),
-            'day_high': current_price * random.uniform(1.0, 1.03),
-            'day_low': current_price * random.uniform(0.97, 1.0),
-            'open_price': base_price,
-            'fallback': True,
-            'fallback_reason': 'Real-time data unavailable'
-        }
-    
-    def get_fallback_options_data(self, symbol: str) -> Dict:
-        """Get fallback options data."""
-        import random
-        
-        base_oi = 50000 if "^" in symbol else 10000
-        
-        return {
-            'symbol': symbol,
-            'total_call_oi': base_oi * random.uniform(0.8, 1.5),
-            'total_put_oi': base_oi * random.uniform(0.6, 1.2),
-            'put_call_ratio': random.uniform(0.7, 1.3),
-            'avg_call_iv': random.uniform(0.15, 0.35),
-            'avg_put_iv': random.uniform(0.18, 0.40),
-            'expiry_date': (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d'),
-            'timestamp': datetime.now(),
-            'fallback': True,
-            'fallback_reason': 'Options data unavailable'
-        }
-    
-    def get_fallback_trend_data(self, symbol: str) -> Dict:
-        """Get fallback trend data."""
-        import random
-        
-        direction = random.choice([-1, 0, 1])
-        strength = random.uniform(0, 5)
-        
-        trend_map = {1: "BULLISH", -1: "BEARISH", 0: "NEUTRAL"}
-        
-        return {
-            'symbol': symbol,
-            'trend': trend_map[direction],
-            'direction': direction,
-            'strength': strength,
-            'slope': direction * random.uniform(0, 0.1),
-            'timestamp': datetime.now(),
-            'fallback': True,
-            'fallback_reason': 'Trend analysis unavailable'
-        }
-
 # Global instances
 cache_manager = CacheManager()
-fallback_manager = FallbackManager()
 
-def cached_call(key: str, func, ttl: Optional[int] = None, use_fallback: bool = True):
-    """Decorator/function to cache expensive function calls."""
+def cached_call(key: str, func, ttl: Optional[int] = None):
+    """Cache successful calls and return None when the source fails."""
     def wrapper(*args, **kwargs):
         cache_key = f"{key}_{hash(str(args) + str(kwargs))}"
         
@@ -266,16 +181,6 @@ def cached_call(key: str, func, ttl: Optional[int] = None, use_fallback: bool = 
             return result
         except Exception as e:
             logger.error(f"Error in cached call {key}: {e}")
-            
-            # Return fallback if available
-            if use_fallback:
-                if 'price' in key.lower():
-                    return fallback_manager.get_fallback_price_data(args[0] if args else 'UNKNOWN')
-                elif 'options' in key.lower():
-                    return fallback_manager.get_fallback_options_data(args[0] if args else 'UNKNOWN')
-                elif 'trend' in key.lower():
-                    return fallback_manager.get_fallback_trend_data(args[0] if args else 'UNKNOWN')
-            
             return None
     
     return wrapper

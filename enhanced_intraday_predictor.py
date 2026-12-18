@@ -7,7 +7,6 @@ from realtime_data import get_index_data, get_stock_data, data_fetcher
 from data_fetcher import fetch_market_news
 from sentiment_analysis import analyze_headlines
 from utils import get_logger
-import random
 
 logger = get_logger("enhanced_intraday_predictor")
 
@@ -69,7 +68,7 @@ class EnhancedIntradayPredictor:
             
         except Exception as e:
             logger.error(f"Error generating intraday tables: {e}")
-            return self._get_fallback_tables()
+            return self._empty_tables()
     
     def _predict_stocks_category(self, stocks: List[str], category: str, 
                                news_sentiment: Dict) -> List[Dict]:
@@ -323,35 +322,12 @@ class EnhancedIntradayPredictor:
         
         return mixed[:6]  # Top 6 mixed picks
     
-    def _get_fallback_tables(self) -> Dict[str, List[Dict]]:
-        """Fallback predictions when real analysis fails."""
-        fallback_data = []
-        
-        # Generate some fallback predictions
-        sample_stocks = ["RELIANCE.NS", "TCS.NS", "INFY.NS", "SUZLON.NS", "JPPOWER.NS"]
-        
-        for stock in sample_stocks:
-            is_penny = stock in self.penny_stocks
-            fallback_data.append({
-                'stock_name': stock.replace('.NS', ''),
-                'price': f"₹{random.uniform(20, 3000):.2f}",
-                'buy_position': f"Buy at ₹{random.uniform(20, 3000):.2f}",
-                'sell_position': f"₹{random.uniform(25, 3200):.2f}",
-                'reason': "Limited data - monitor closely",
-                'high_returns': f"{random.uniform(2, 15):.1f}%",
-                'risk_factors': "Data unavailable - high risk",
-                'overall_score': random.uniform(0.3, 0.7),
-                'price_change_pct': random.uniform(-3, 3),
-                'volume_ratio': random.uniform(0.5, 2.0),
-                'is_penny': is_penny,
-                'confidence': random.uniform(50, 70),
-                'category': 'Penny Stock' if is_penny else 'Regular Stock'
-            })
-        
+    def _empty_tables(self) -> Dict[str, List[Dict]]:
+        """Return empty results rather than fabricate recommendations."""
         return {
-            "Regular Stocks": fallback_data[:3],
-            "Penny Stocks": fallback_data[3:5],
-            "Mixed Picks": fallback_data[:6]
+            "Regular Stocks": [],
+            "Penny Stocks": [],
+            "Mixed Picks": [],
         }
     
     # Reuse the existing signal calculation methods from the original predictor

@@ -3,10 +3,7 @@ import streamlit as st
 import json
 import pandas as pd
 from datetime import datetime
-import time
 from advanced_market_analyzer import AdvancedMarketAnalyzer, MarketPrediction
-import threading
-import schedule
 
 class AdvancedPredictorIntegration:
     def __init__(self):
@@ -19,22 +16,6 @@ class AdvancedPredictorIntegration:
             st.session_state.advanced_predictions = {}
         if 'last_advanced_update' not in st.session_state:
             st.session_state.last_advanced_update = None
-    
-    def run_background_analysis(self):
-        """Run analysis in background thread."""
-        def analysis_thread():
-            while True:
-                try:
-                    self.analyzer.run_analysis_cycle()
-                    st.session_state.advanced_predictions = self.analyzer.predictions_cache
-                    st.session_state.last_advanced_update = datetime.now()
-                    time.sleep(60)  # Update every minute
-                except Exception as e:
-                    st.error(f"Background analysis error: {e}")
-                    time.sleep(60)
-        
-        thread = threading.Thread(target=analysis_thread, daemon=True)
-        thread.start()
     
     def get_current_predictions(self) -> dict:
         """Get current predictions with fallback."""
@@ -258,16 +239,8 @@ class AdvancedPredictorIntegration:
 
 # Streamlit page integration
 def show_advanced_market_page():
-    """Show the advanced market analyzer page."""
-    integration = AdvancedPredictorIntegration()
-    
-    # Start background analysis
-    if 'background_analysis_started' not in st.session_state:
-        integration.run_background_analysis()
-        st.session_state.background_analysis_started = True
-    
-    # Display dashboard
-    integration.display_advanced_dashboard()
+    """Keep the legacy analyzer unavailable until verified ingestion is integrated."""
+    st.error("DATA UNAVAILABLE: this legacy analyzer relies on unverified data and fallback prices.")
 
 # Example usage in main app
 if __name__ == "__main__":

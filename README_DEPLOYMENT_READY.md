@@ -148,15 +148,12 @@ git push -u origin main
 
 ---
 
-## 🌍 **REAL DATA SOURCES**
+## 🌍 **DATA STATUS**
 
-✅ Yahoo Finance - Stock prices  
-✅ NSE - Market news  
-✅ BSE - Market news  
-✅ Economic Times - Financial news  
-✅ Moneycontrol - Analysis  
-✅ NLTK - Sentiment analysis  
-✅ Scikit-learn - ML model  
+- Upstox Analytics API is the selected provider; account approval and secret setup are pending.
+- Yahoo/Google Finance scraping and unverified news scraping are disabled for production.
+- The dashboard withholds predictions and shows DATA UNAVAILABLE until verified observations and evaluation history exist.
+- NLTK and scikit-learn are installed libraries, not evidence that market data or validated forecasts are available.
 
 ---
 

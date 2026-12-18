@@ -1,18 +1,12 @@
 import streamlit as st
-from data_fetcher import fetch_market_news, fetch_price, fetch_multiple_prices
+from data_fetcher import fetch_market_news, fetch_price
 from sentiment_analysis import analyze_headlines, score_text
-from visualizer import plot_sentiment_bar, plot_price_trend
 # from predictor import build_training_set, train_model, predict_for_symbols  # Old ML-based predictions
-from realtime_data import get_index_data, get_stock_data, data_fetcher
-from intraday_predictor import get_index_predictions, get_stock_picks
-from enhanced_intraday_predictor import get_enhanced_intraday_tables
+from intraday_predictor import get_index_predictions
 from stable_predictor import get_stable_predictions
-from fast_cache import cached_fetch, CACHE_KEYS
 from utils import get_logger
 import pandas as pd
-import numpy as np
 from datetime import datetime
-import time
 import os
 from typing import Dict
 
@@ -167,9 +161,9 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-st.title("📈 Live Intraday Stock Predictor")
-st.write("*Real-time intraday predictions for Indian indices and stocks*")
-st.write(f"<small>Last Updated: {datetime.now().strftime('%B %d, %Y - %H:%M:%S')}</small>", unsafe_allow_html=True)
+st.title("📈 Indian Stock Market Monitor")
+st.write("*Market data and forecasts are shown only when backed by verified provider observations.*")
+st.write(f"<small>Dashboard rendered: {datetime.now().strftime('%B %d, %Y - %H:%M:%S')}</small>", unsafe_allow_html=True)
 
 # Mobile-friendly header
 st.markdown("""
@@ -230,17 +224,16 @@ if st.sidebar.button("📊 Show Performance Tips"):
 st.sidebar.markdown("---")
 st.sidebar.markdown("**⚡ Performance:**")
 st.sidebar.info("""
-    🚀 **Optimizations Active:**
-    - 24hr stable predictions
-    - Smart caching enabled
-    - Fast loading times
-    - Minimal data usage
+    📡 **Data status:**
+    - Verified market-data ingestion is not configured yet
+    - Forecasts are withheld while data is unavailable
+    - Cached synthetic recommendations are not displayed
     """)
 
 # Add cache management
 st.sidebar.markdown("---")
 st.sidebar.markdown("**🗂️ Cache Management:**")
-if st.sidebar.button("🔄 Clear Cache & Regenerate"):
+if st.sidebar.button("🔄 Clear Cached Results"):
     from fast_cache import fast_cache
     fast_cache.clear()
     from stable_predictor import stable_predictor
@@ -248,21 +241,7 @@ if st.sidebar.button("🔄 Clear Cache & Regenerate"):
         os.remove(stable_predictor.prediction_file)
     except:
         pass
-    st.sidebar.success("Cache cleared! New predictions will be generated.")
-    st.rerun()
-
-# Add force refresh button for dynamic reasons
-st.sidebar.markdown("---")
-st.sidebar.markdown("**📰 Dynamic Reasons:**")
-if st.sidebar.button("🌐 Refresh with Latest News", help="Generate new predictions with current market news"):
-    from fast_cache import fast_cache
-    from stable_predictor import stable_predictor
-    fast_cache.clear()
-    try:
-        os.remove(stable_predictor.prediction_file)
-    except:
-        pass
-    st.sidebar.info("Fetching latest news and generating new reasons...")
+    st.sidebar.success("Cached results cleared. Forecasts remain unavailable until verified data is configured.")
     st.rerun()
 
 # ============ Page 1: Live Market Calls ============
@@ -293,11 +272,10 @@ if page == "🎯 Live Market Calls":
     with st.spinner("🔄 Loading market data..."):
         try:
             # Use cached data for faster loading
-            predictions = cached_fetch(
-                CACHE_KEYS['index_predictions'],
-                get_index_predictions,
-                max_age_hours=0.5  # 30 minutes cache
-            )
+            predictions = get_index_predictions()
+            if not predictions:
+                st.error("DATA UNAVAILABLE: verified index observations are not configured.")
+                st.stop()
             
             # Display index predictions in responsive cards
             # Responsive columns based on screen size
@@ -332,31 +310,32 @@ if page == "🎯 Live Market Calls":
             calls = sum(1 for p in predictions.values() if p['signal'] == 'CALL')
             puts = sum(1 for p in predictions.values() if p['signal'] == 'PUT')
             neutrals = sum(1 for p in predictions.values() if p['signal'] == 'NEUTRAL')
-            avg_confidence = sum(p['confidence'] for p in predictions.values()) / 3
+            index_count = len(predictions)
+            avg_confidence = sum(p['confidence'] for p in predictions.values()) / index_count
             
             # Display responsive market summary
             if st.session_state.get('screen_width', 1200) < 768:
                 # Mobile: 2x2 grid
                 col1, col2 = st.columns(2)
                 with col1:
-                    st.metric("📈 CALL Signals", calls, f"{calls/3*100:.0f}%")
+                    st.metric("📈 CALL Signals", calls, f"{calls/index_count*100:.0f}%")
                 with col2:
-                    st.metric("📉 PUT Signals", puts, f"{puts/3*100:.0f}%")
+                    st.metric("📉 PUT Signals", puts, f"{puts/index_count*100:.0f}%")
                 
                 col3, col4 = st.columns(2)
                 with col3:
-                    st.metric("➡️ NEUTRAL", neutrals, f"{neutrals/3*100:.0f}%")
+                    st.metric("➡️ NEUTRAL", neutrals, f"{neutrals/index_count*100:.0f}%")
                 with col4:
                     st.metric("💯 Avg Confidence", f"{avg_confidence:.1f}%", "Overall confidence")
             else:
                 # Desktop/Tablet: 4 columns
                 col1, col2, col3, col4 = st.columns(4)
                 with col1:
-                    st.metric("📈 CALL Signals", calls, f"{calls/3*100:.0f}%")
+                    st.metric("📈 CALL Signals", calls, f"{calls/index_count*100:.0f}%")
                 with col2:
-                    st.metric("📉 PUT Signals", puts, f"{puts/3*100:.0f}%")
+                    st.metric("📉 PUT Signals", puts, f"{puts/index_count*100:.0f}%")
                 with col3:
-                    st.metric("➡️ NEUTRAL", neutrals, f"{neutrals/3*100:.0f}%")
+                    st.metric("➡️ NEUTRAL", neutrals, f"{neutrals/index_count*100:.0f}%")
                 with col4:
                     st.metric("💯 Avg Confidence", f"{avg_confidence:.1f}%", "Overall confidence")
             
@@ -407,27 +386,16 @@ elif page == "📊 Intraday Stock Picks":
     st.write("---")
     
     # Add info about dynamic reasons
-    st.info("""
-    📰 **Dynamic News-Based Reasons:**
-    The "Reason to Buy/Sell" column now shows real-time reasons based on:
-    - Current market news and events
-    - Festival seasons (PONGAL, Diwali, etc.)
-    - Economic announcements
-    - Government policies
-    - Seasonal trends
-    
-    Click "🌐 Refresh with Latest News" in sidebar for fresh reasons!
-    """)
+    st.info("Recommendations remain hidden until verified provider data and evaluated forecast history are available.")
     
     # Fetch enhanced intraday tables with loading optimization
     with st.spinner(" Loading optimized predictions..."):
         try:
             # Use stable predictor with caching for ultra-fast loading
-            intraday_tables = cached_fetch(
-                CACHE_KEYS['stock_predictions'],
-                get_stable_predictions,
-                max_age_hours=23  # 23 hours cache (stable for the day)
-            )
+            intraday_tables = get_stable_predictions()
+            if not any(intraday_tables.values()):
+                st.error("DATA UNAVAILABLE: verified market observations and evaluated forecasts are not configured.")
+                st.stop()
             
             # Display each table
             for table_name, stocks in intraday_tables.items():
@@ -585,11 +553,9 @@ elif page == "📊 Intraday Stock Picks":
     - Past performance does not guarantee future results
     
     **📊 Data Sources:**
-    - Live price data from Yahoo Finance
-    - Volume and trend analysis
-    - Options chain sentiment (when available)
-    - Market news sentiment analysis
-    - Technical indicators and patterns
+    - Provider-backed market prices and candles
+    - Timestamped options and news data where available
+    - Forecasts published only after integrity and evaluation checks
     """)
 
 
@@ -667,7 +633,7 @@ elif page == "📰 News Sentiment":
         for src, desc in source_info.items():
             st.write(f"**{src}:** {desc}")
     else:
-        st.warning("Could not fetch news data")
+        st.error("DATA UNAVAILABLE: a permitted, timestamped news provider is not configured.")
 
 # ============ Page 4: Advanced Market Analyzer ============
 elif page == "🚀 Advanced Market Analyzer":
@@ -770,14 +736,14 @@ elif page == "💹 Stock Trends":
                         st.error(f"📉 **Stock is DOWN {pct_change:.1f}%** - Significant decline, be cautious")
                     
                 else:
-                    st.warning(f"Could not fetch data for {selected_symbol}")
+                    st.error(f"DATA UNAVAILABLE: verified historical candles are not configured for {selected_symbol}.")
             except Exception as e:
                 st.error(f"Error loading chart: {str(e)}")
     
     st.write("---")
     st.markdown("**📌 Data Source:**")
     st.markdown("""
-    - 📊 **Yahoo Finance** (finance.yahoo.com) - Real-time stock price data
+    - 📊 **Upstox Analytics API** - Pending provider setup and verified historical candle ingestion
     - 🌍 **NSE/BSE** - Indian stock exchange data
     """)
 
@@ -802,5 +768,5 @@ with col2:
         st.rerun()
 
 st.sidebar.markdown("---")
-st.sidebar.caption("🔐 Real-time data from NSE, BSE & Yahoo Finance | Last updated: December 31, 2025")
+st.sidebar.caption("Market data: DATA UNAVAILABLE until verified Upstox ingestion is configured.")
 

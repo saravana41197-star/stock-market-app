@@ -1,5 +1,4 @@
 """Intraday prediction logic for indices and stocks."""
-import numpy as np
 from typing import Dict, List, Tuple, Optional
 from datetime import datetime
 from realtime_data import get_index_data, get_stock_data, data_fetcher
@@ -63,6 +62,7 @@ class IntradayPredictor:
             )
             
             return {
+                'status': 'AVAILABLE',
                 'signal': signal,
                 'confidence': round(confidence, 1),
                 'score': round(final_score, 3),
@@ -319,26 +319,10 @@ class IntradayPredictor:
         return reasons[:4]  # Return top 4 reasons
     
     def _get_fallback_signal(self, index_name: str, error_msg: str) -> Dict:
-        """Return fallback signal when data is not available."""
-        import random
-        
-        # Random but reasonable fallback
-        signals = ["CALL", "PUT", "NEUTRAL"]
-        weights = [0.4, 0.3, 0.3]  # Slightly bullish bias
-        
-        signal = np.random.choice(signals, p=weights)
-        confidence = random.uniform(45, 65)
-        
+        """Return an explicit unavailable state when verified data is missing."""
         return {
-            'signal': signal,
-            'confidence': round(confidence, 1),
-            'score': 0.0,
-            'reasons': ["Limited data available - using fallback analysis"],
-            'current_price': 0,
-            'price_change_pct': 0,
-            'volume_ratio': 1.0,
-            'timestamp': datetime.now(),
-            'fallback': True,
+            'status': 'DATA UNAVAILABLE',
+            'index': index_name,
             'error': error_msg
         }
 
@@ -351,7 +335,9 @@ def get_index_predictions() -> Dict[str, Dict]:
     predictions = {}
     
     for index in indices:
-        predictions[index] = predictor.predict_index_signal(index)
+        prediction = predictor.predict_index_signal(index)
+        if prediction.get('status') == 'AVAILABLE':
+            predictions[index] = prediction
     
     return predictions
 

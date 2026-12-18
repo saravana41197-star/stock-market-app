@@ -140,13 +140,12 @@ git push -u origin main
 
 | Source | Type | Status |
 |--------|------|--------|
-| Yahoo Finance | Stock prices | ✅ Real-time |
-| NSE | Market news | ✅ Real-time |
-| BSE | Market news | ✅ Real-time |
-| Economic Times | Financial news | ✅ Real-time |
-| Moneycontrol | Analysis | ✅ Real-time |
-| NLTK | Sentiment analysis | ✅ Integrated |
-| Scikit-learn | ML predictions | ✅ Integrated |
+| Upstox Analytics API | Quotes, candles, options, news | Pending account approval and secret setup |
+| NSE/BSE pages | Exchange reference and announcements | Not used as an undocumented scraping API |
+| Yahoo/Google Finance | Unofficial or undocumented access | Disabled for production data |
+| Forecasts | Market predictions | Withheld until verified data and evaluation are available |
+
+The legacy pages may still describe features that are currently disabled. The application now displays DATA UNAVAILABLE instead of fabricated or stale market values while the verified collector is being implemented.
 
 ---
 
