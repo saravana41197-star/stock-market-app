@@ -63,14 +63,14 @@ def _display_index_card(index_name: str, pred_data: Dict, full_width: bool = Fal
         for reason in pred_data['reasons']:
             st.write(f"• {reason}")
 st.set_page_config(
-    page_title="Live Intraday Stock Predictor",
+    page_title="Indian Stock Market Monitor",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="auto",  # Auto-adjust based on screen size
     menu_items={
         'Get Help': None,
         'Report a bug': None,
-        'About': "Live Intraday Stock Market Predictor - Educational Tool"
+        'About': "Indian Stock Market Monitor - verified data only"
     }
 )
 
@@ -162,7 +162,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.title("📈 Indian Stock Market Monitor")
-st.write("*Market data and forecasts are shown only when backed by verified provider observations.*")
+st.write("*Live prices and forecasts are shown only when backed by verified, timestamped market data.*")
 st.write(f"<small>Dashboard rendered: {datetime.now().strftime('%B %d, %Y - %H:%M:%S')}</small>", unsafe_allow_html=True)
 
 # Mobile-friendly header
@@ -225,9 +225,9 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("**⚡ Performance:**")
 st.sidebar.info("""
     📡 **Data status:**
-    - Verified market-data ingestion is not configured yet
-    - Forecasts are withheld while data is unavailable
-    - Cached synthetic recommendations are not displayed
+    - No verified market-data provider is configured
+    - Google Search and Google Finance are not used as live quote APIs
+    - Prices and forecasts are withheld; no synthetic fallback is used
     """)
 
 # Add cache management
@@ -246,15 +246,14 @@ if st.sidebar.button("🔄 Clear Cached Results"):
 
 # ============ Page 1: Live Market Calls ============
 if page == "🎯 Live Market Calls":
-    st.header("🎯 Live Market Calls - Real-time Index Predictions")
+    st.header("🎯 Live Market Data & Forecasts")
     
     st.info("""
-    💡 **What does this mean for beginners?**
-    - **CALL**: Market expected to go UP ⬆️ - Consider buying CALL options
-    - **PUT**: Market expected to go DOWN ⬇️ - Consider buying PUT options
-    - **NEUTRAL**: Market UNCERTAIN - Be cautious with new positions
-    
-    📊 **Confidence %**: How sure we are about the prediction (higher = better)
+    **Live prediction status: DATA UNAVAILABLE**
+
+    A verified, timestamped market-data feed has not been connected yet. Google Search
+    and Google Finance do not provide this app with a supported one-minute live feed.
+    No prices or predictions are fabricated or substituted when data is missing.
     """)
     
     # Add disclaimer
@@ -743,8 +742,8 @@ elif page == "💹 Stock Trends":
     st.write("---")
     st.markdown("**📌 Data Source:**")
     st.markdown("""
-    - 📊 **Upstox Analytics API** - Pending provider setup and verified historical candle ingestion
-    - 🌍 **NSE/BSE** - Indian stock exchange data
+    - 📊 **Verified market-data provider** - Not configured; historical candles are unavailable
+    - 🔎 **Google Search/Finance** - Not used as a live-price source
     """)
 
 
@@ -768,5 +767,5 @@ with col2:
         st.rerun()
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Market data: DATA UNAVAILABLE until verified Upstox ingestion is configured.")
+st.sidebar.caption("Market data: DATA UNAVAILABLE until a verified provider feed is configured.")
 
